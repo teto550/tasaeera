@@ -1,4 +1,4 @@
-const CACHE = 'tasaeera-v1';
+const CACHE = 'tasaeera-v2';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'products.js', 'manifest.webmanifest',
   'vendor/zxing.min.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   'fonts/cairo-arabic-400-normal.woff2', 'fonts/cairo-arabic-700-normal.woff2',

@@ -618,6 +618,40 @@
     else toast('الباركود ' + code + ' مش موجود في القائمة');
   }
 
+  // ---------- تثبيت التطبيق ----------
+  let deferredPrompt = null;
+  const IS_IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const IS_INAPP = /FBAN|FBAV|FB_IAB|Instagram|Messenger|WhatsApp|Line\/|Snapchat|TikTok|; wv\)/i.test(navigator.userAgent);
+  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  function hideInstall() { $('installBar').classList.add('hidden'); document.body.classList.remove('hasInstall'); }
+  function showInstall() {
+    if (isStandalone() || sessionStorage.getItem('tasaeera.installClosed')) { hideInstall(); return; }
+    $('installBar').classList.remove('hidden'); document.body.classList.add('hasInstall');
+  }
+  function installHelp(kind) {
+    const steps = {
+      ios: ['افتح البرنامج في <b>Safari</b> (مش من جوه واتساب أو فيسبوك)', 'دوس على زرار <b>المشاركة</b> اللي في الشريط تحت', 'اختار <b>Add to Home Screen</b> (إضافة إلى الشاشة الرئيسية)', 'دوس <b>Add</b> (إضافة)'],
+      inapp: ['إنت فاتح البرنامج من جوه تطبيق تاني (واتساب / فيسبوك…) وده مبيسمحش بالتثبيت', 'دوس على <b>⋮</b> أو <b>…</b> واختار <b>فتح في المتصفح</b> (Open in browser)', IS_IOS ? 'اتأكد إنه اتفتح في <b>Safari</b> وبعدين اتبع خطوات التثبيت' : 'بعد ما يفتح في <b>Chrome</b> دوس على زرار <b>تثبيت</b> تاني'],
+      android: ['دوس على <b>⋮</b> (النقط التلاتة) فوق في Chrome', 'اختار <b>تثبيت التطبيق</b> أو <b>Install app</b> (أو Add to Home screen)', 'دوس <b>تثبيت</b>']
+    }[kind];
+    $('ihSteps').innerHTML = steps.map((t) => '<li>' + t + '</li>').join('');
+    openModal('installHelp');
+  }
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; showInstall(); });
+  $('installBtn').addEventListener('click', async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      if (choice && choice.outcome === 'accepted') hideInstall();
+    } else if (IS_INAPP) installHelp('inapp');
+    else if (IS_IOS) installHelp('ios');
+    else installHelp('android');
+  });
+  $('installClose').addEventListener('click', () => { sessionStorage.setItem('tasaeera.installClosed', '1'); hideInstall(); });
+  window.addEventListener('appinstalled', hideInstall);
+  setTimeout(showInstall, 1000);
+
   // ---------- تشغيل ----------
   render();
   if (state.paid) closePick();

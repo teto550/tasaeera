@@ -120,6 +120,24 @@
 
 <div id="toast" class="toast hidden"></div>
 
+<!-- تثبيت التطبيق -->
+<div id="installBar" class="installBar hidden">
+  <div class="installInner">
+    <img src="icons/icon-192.png" alt="" width="44" height="44">
+    <div class="installTxt"><b>نزّل البرنامج</b><span>هيتضاف على الشاشة الرئيسية ويشتغل من غير نت</span></div>
+    <button id="installBtn" class="btn primary installGo">تثبيت</button>
+    <button id="installClose" class="installX" aria-label="إغلاق">✕</button>
+  </div>
+</div>
+
+<div class="modal hidden" id="installHelp" role="dialog" aria-modal="true" aria-labelledby="ihTitle">
+  <div class="sheet">
+    <h3 id="ihTitle">خطوات تثبيت البرنامج</h3>
+    <ol id="ihSteps" class="ihSteps"></ol>
+    <div class="sheetActions"><button class="btn primary" data-close>تمام</button></div>
+  </div>
+</div>
+
 <script src="products.js"></script>
 <script src="app.js"></script>
 </body>
