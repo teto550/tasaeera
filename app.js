@@ -80,6 +80,26 @@
     return { ls, sub, after, disc: r2(sub - after), d };
   }
 
+  // نسخة ثابتة من الفاتورة (للإيصال والسجل)
+  function currentSnap() {
+    const t = totals();
+    return {
+      no: state.no, at: state.at, paid: state.paid ? Object.assign({}, state.paid) : null,
+      d: t.d, sub: t.sub, after: t.after, disc: t.disc,
+      ls: t.ls.map((l) => ({ p: { n: l.p.n, u: l.p.u, p: l.p.p, c: l.p.c }, q: l.q, total: l.total, after: l.after })),
+    };
+  }
+  const HKEY = 'tasaeera.history.v1';
+  function loadHistory() { try { const h = JSON.parse(localStorage.getItem(HKEY)); return Array.isArray(h) ? h : []; } catch (e) { return []; } }
+  function saveHistory(h) {
+    try { localStorage.setItem(HKEY, JSON.stringify(h)); return true; }
+    catch (e) { toast('مساحة التخزين على الجهاز اتملت، الفاتورة ما اتحفظتش في السجل'); return false; }
+  }
+  function addToHistory(snap) {
+    const h = loadHistory().filter((x) => !(x.no === snap.no && x.at === snap.at));
+    h.push(snap); saveHistory(h);
+  }
+
   // ---------- رسائل ----------
   let toastT;
   function toast(msg) {
@@ -318,7 +338,9 @@
     if (!state.no) state.no = nextNo();
     state.at = new Date().toISOString();
     save(); render(); closeModal('payModal');
-    await downloadReceipt();
+    const snap = currentSnap();
+    addToHistory(snap);
+    await downloadReceipt(snap);
   };
 
   $('printBtn').onclick = async () => {
@@ -388,8 +410,8 @@
     return out;
   }
 
-  function buildReceiptCanvas() {
-    const t = totals();
+  function buildReceiptCanvas(snap) {
+    const t = snap;
     const d = t.d;
     const W = 1240, M = 60, IW = W - 2 * M;
     const cols = d
@@ -409,7 +431,7 @@
     H += 90;                                  // رأس الجدول
     H += rows.reduce((a, r) => a + r.h, 0);
     H += 30 + (d ? 3 : 1) * 54;               // الإجماليات
-    if (state.paid) H += 20 + (state.paid.method === 'cash' ? 3 : 1) * 44;
+    if (snap.paid) H += 20 + (snap.paid.method === 'cash' ? 3 : 1) * 44;
     H += 90;
 
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -421,9 +443,9 @@
     ctx.textAlign = 'center'; ctx.font = '700 56px ' + FONT;
     ctx.fillText('تسعيرة', W / 2, y + 30); y += 70;
     ctx.font = '400 28px ' + FONT;
-    const dt = new Date(state.at || Date.now());
+    const dt = new Date(snap.at || Date.now());
     const dstr = dt.toLocaleDateString('en-GB') + '  ' + dt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    ctx.fillText((state.paid ? 'إيصال رقم ' : 'تسعيرة رقم ') + (state.no || ''), W / 2, y + 22); y += 44;
+    ctx.fillText((snap.paid ? 'إيصال رقم ' : 'تسعيرة رقم ') + (snap.no || ''), W / 2, y + 22); y += 44;
     ctx.fillText('التاريخ: ' + dstr, W / 2, y + 22); y += 44 + 30;
 
     // رأس الجدول
@@ -470,7 +492,7 @@
     } else {
       tline('الإجمالي', fmt(t.sub) + ' ج.م', true, true);
     }
-    if (state.paid) {
+    if (snap.paid) {
       y += 20;
       const pline = (label, val) => {
         ctx.font = '400 27px ' + FONT;
@@ -478,10 +500,10 @@
         ctx.textAlign = 'left'; ctx.fillText(val, M, y + 22);
         y += 44;
       };
-      if (state.paid.method === 'cash') {
+      if (snap.paid.method === 'cash') {
         pline('طريقة الدفع', 'كاش');
-        pline('المدفوع', fmt(state.paid.amount) + ' ج.م');
-        pline('الباقي', fmt(state.paid.change) + ' ج.م');
+        pline('المدفوع', fmt(snap.paid.amount) + ' ج.م');
+        pline('الباقي', fmt(snap.paid.change) + ' ج.م');
       } else pline('طريقة الدفع', 'تحويل / فيزا');
     }
     return cv;
@@ -528,14 +550,15 @@
     return new Blob(parts, { type: 'application/pdf' });
   }
 
-  async function downloadReceipt() {
+  async function downloadReceipt(snap) {
+    snap = snap || currentSnap();
     try {
       await fontsReady();
-      const cv = buildReceiptCanvas();
+      const cv = buildReceiptCanvas(snap);
       const pdf = await canvasToPdf(cv);
-      const dt = new Date(state.at || Date.now());
+      const dt = new Date(snap.at || Date.now());
       const ds = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
-      const name = (state.paid ? 'receipt-' : 'quote-') + String(state.no || 0).padStart(4, '0') + '-' + ds + '.pdf';
+      const name = (snap.paid ? 'receipt-' : 'quote-') + String(snap.no || 0).padStart(4, '0') + '-' + ds + '.pdf';
       const url = URL.createObjectURL(pdf);
       const a = document.createElement('a'); a.href = url; a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
@@ -617,6 +640,76 @@
     if (p) pick(p);
     else toast('الباركود ' + code + ' مش موجود في القائمة');
   }
+
+  // ---------- السجل ----------
+  const DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+  function dayKey(iso) { const d = new Date(iso); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function dayLabel(key) {
+    const today = dayKey(new Date().toISOString());
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    if (key === today) return 'النهارده';
+    if (key === dayKey(y.toISOString())) return 'امبارح';
+    const [Y, M, D] = key.split('-').map(Number); const d = new Date(Y, M - 1, D);
+    return DAYS[d.getDay()] + ' ' + D + '/' + M + '/' + Y;
+  }
+  const timeOf = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const methodName = (m) => (m === 'cash' ? 'كاش' : 'تحويل / فيزا');
+  function renderHistory() {
+    const h = loadHistory().slice().sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+    const q = norm($('histSearch').value || '');
+    const list = q ? h.filter((x) => String(x.no) === q || x.ls.some((l) => norm(l.p.n).includes(q))) : h;
+    $('histEmpty').classList.toggle('hidden', list.length > 0);
+    $('histEmpty').textContent = h.length ? 'مفيش فواتير بالبحث ده.' : 'لسه مفيش فواتير مدفوعة. أي فاتورة تدفعها هتتحفظ هنا.';
+    const groups = new Map();
+    list.forEach((x) => { const k = dayKey(x.at); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); });
+    let html = '';
+    groups.forEach((arr, k) => {
+      const sum = r2(arr.reduce((a, x) => a + x.after, 0));
+      html += '<div class="hDay"><span>' + dayLabel(k) + ' · ' + arr.length + ' فاتورة</span><b>' + fmt(sum) + ' ج.م</b></div>';
+      html += arr.map((x) => '<button class="hItem" data-no="' + x.no + '" data-at="' + esc(x.at) + '">' +
+        '<div><div class="hTitle">إيصال رقم ' + x.no + '</div><div class="meta">' + timeOf(x.at) + ' · ' + x.ls.length + ' صنف · ' + methodName(x.paid && x.paid.method) + (x.d ? ' · خصم ' + fmtQty(x.d) + '%' : '') + '</div></div>' +
+        '<b class="hAmt">' + fmt(x.after) + ' ج.م</b></button>').join('');
+    });
+    $('histList').innerHTML = html;
+  }
+  let openSnap = null;
+  $('histList').addEventListener('click', (e) => {
+    const b = e.target.closest('.hItem'); if (!b) return;
+    openSnap = loadHistory().find((x) => String(x.no) === b.dataset.no && x.at === b.dataset.at);
+    if (!openSnap) return;
+    const x = openSnap;
+    const dt = new Date(x.at);
+    let html = '<div class="meta">' + dt.toLocaleDateString('en-GB') + ' ' + timeOf(x.at) + ' · ' + methodName(x.paid && x.paid.method) + '</div>';
+    html += x.ls.map((l) => '<div class="hdLine"><div class="nm"><span dir="rtl">' + esc(l.p.n) + '</span><div class="meta">' + fmtQty(l.q) + ' ' + unitName(l.p.u) + ' × ' + fmt(l.p.p) + '</div></div>' +
+      '<div class="amt">' + (x.d ? '<small>' + fmt(l.total) + '</small>' + fmt(l.after) : fmt(l.total)) + '</div></div>').join('');
+    if (x.d) {
+      html += '<div class="tRow"><span>الإجمالي قبل الخصم</span><b>' + fmt(x.sub) + ' ج.م</b></div>';
+      html += '<div class="tRow disc"><span>الخصم (' + fmtQty(x.d) + '%)</span><b>' + fmt(x.disc) + ' ج.م</b></div>';
+      html += '<div class="tRow grand"><span>الإجمالي بعد الخصم</span><b>' + fmt(x.after) + ' ج.م</b></div>';
+    } else html += '<div class="tRow grand"><span>الإجمالي</span><b>' + fmt(x.sub) + ' ج.م</b></div>';
+    if (x.paid && x.paid.method === 'cash') html += '<div class="tRow"><span>المدفوع</span><b>' + fmt(x.paid.amount) + ' ج.م</b></div><div class="tRow"><span>الباقي</span><b>' + fmt(x.paid.change) + ' ج.م</b></div>';
+    $('hdTitle').textContent = 'إيصال رقم ' + x.no;
+    $('hdBody').innerHTML = html;
+    openModal('histModal');
+  });
+  $('hdPdf').onclick = () => { if (openSnap) downloadReceipt(openSnap); };
+  $('hdDel').onclick = () => {
+    if (!openSnap || !confirm('تمسح إيصال رقم ' + openSnap.no + ' من السجل؟')) return;
+    saveHistory(loadHistory().filter((x) => !(x.no === openSnap.no && x.at === openSnap.at)));
+    openSnap = null; closeModal('histModal'); renderHistory();
+  };
+  $('histSearch').addEventListener('input', renderHistory);
+  function showTab(tab) {
+    const hist = tab === 'history';
+    $('invoiceView').classList.toggle('hidden', hist);
+    $('historyView').classList.toggle('hidden', !hist);
+    $('tabInvoice').classList.toggle('on', !hist); $('tabHistory').classList.toggle('on', hist);
+    $('tabInvoice').setAttribute('aria-selected', String(!hist)); $('tabHistory').setAttribute('aria-selected', String(hist));
+    if (hist) renderHistory();
+    window.scrollTo(0, 0);
+  }
+  $('tabInvoice').onclick = () => showTab('invoice');
+  $('tabHistory').onclick = () => showTab('history');
 
   // ---------- تثبيت التطبيق ----------
   let deferredPrompt = null;

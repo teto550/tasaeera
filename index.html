@@ -15,8 +15,12 @@
   <div class="brand">تسعيرة</div>
   <div class="sub" id="listDate"></div>
 </header>
+<nav class="tabs" role="tablist">
+  <button id="tabInvoice" class="tab on" role="tab" aria-selected="true">الفاتورة</button>
+  <button id="tabHistory" class="tab" role="tab" aria-selected="false">السجل</button>
+</nav>
 
-<main class="layout">
+<main class="layout" id="invoiceView">
   <section class="panel" id="addPanel">
     <div class="searchRow">
       <input id="search" type="search" autocomplete="off" placeholder="اكتب اسم الصنف أو الكود…" aria-label="بحث عن صنف">
@@ -68,6 +72,28 @@
     </div>
   </section>
 </main>
+
+<main class="histWrap hidden" id="historyView">
+  <section class="panel">
+    <h2>الفواتير القديمة</h2>
+    <input id="histSearch" class="histSearch" type="search" autocomplete="off" placeholder="ابحث برقم الإيصال أو اسم صنف…" aria-label="بحث في السجل">
+    <div id="histEmpty" class="empty"></div>
+    <div id="histList"></div>
+    <div class="hint small">الفواتير محفوظة على الجهاز ده بس. لو مسحت بيانات المتصفح أو البرنامج هتتمسح.</div>
+  </section>
+</main>
+
+<div class="modal hidden" id="histModal" role="dialog" aria-modal="true" aria-labelledby="hdTitle">
+  <div class="sheet histSheet">
+    <h3 id="hdTitle"></h3>
+    <div id="hdBody" class="hdBody"></div>
+    <div class="sheetActions">
+      <button class="btn primary" id="hdPdf">تحميل الإيصال PDF</button>
+      <button class="btn danger" id="hdDel">مسح</button>
+      <button class="btn ghost" data-close>إغلاق</button>
+    </div>
+  </div>
+</div>
 
 <!-- خصم -->
 <div class="modal hidden" id="discModal" role="dialog" aria-modal="true" aria-labelledby="discTitle">
