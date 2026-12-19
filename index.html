@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تسعيرة</title>
+<meta name="theme-color" content="#0f6b4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">تسعيرة</div>
+  <div class="sub" id="listDate"></div>
+</header>
+
+<main class="layout">
+  <section class="panel" id="addPanel">
+    <div class="searchRow">
+      <input id="search" type="search" autocomplete="off" placeholder="اكتب اسم الصنف أو الكود…" aria-label="بحث عن صنف">
+      <button id="scanBtn" class="iconBtn" title="تصوير الباركود" aria-label="تصوير الباركود">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M3 5h2v14H3zm3 0h1v14H6zm2 0h2v14H8zm3 0h1v14h-1zm3 0h2v14h-2zm3 0h1v14h-1zm2 0h2v14h-2z"/></svg>
+      </button>
+    </div>
+    <div id="results" class="results" role="listbox"></div>
+
+    <div id="picker" class="picker hidden">
+      <div class="pickName" id="pickName"></div>
+      <div class="pickMeta"><span id="pickPrice"></span> <span id="pickCode" class="muted"></span></div>
+      <div class="qtyRow">
+        <label for="qty" id="qtyLabel">الكمية</label>
+        <div class="qtyBox">
+          <button class="stepBtn" id="qtyMinus" aria-label="أقل">−</button>
+          <input id="qty" type="text" inputmode="decimal" value="1">
+          <button class="stepBtn" id="qtyPlus" aria-label="أكتر">+</button>
+        </div>
+        <span id="qtyUnit" class="unit"></span>
+      </div>
+      <div class="pickTotal">الإجمالي: <b id="pickTotal">0.00</b></div>
+      <div class="pickActions">
+        <button id="addBtn" class="btn primary">إضافة للفاتورة</button>
+        <button id="cancelPick" class="btn">إلغاء</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="cartPanel">
+    <div class="panelHead">
+      <h2>الفاتورة</h2>
+      <span id="paidBadge" class="badge hidden">مدفوعة</span>
+    </div>
+    <div id="cartEmpty" class="empty">لسه مفيش أصناف. ابحث عن صنف أو صوّر الباركود.</div>
+    <div id="cart" class="cart"></div>
+
+    <div class="totals" id="totals">
+      <div class="tRow" id="rowSub"><span id="subLabel">الإجمالي</span><b id="subTotal">0.00</b></div>
+      <div class="tRow disc hidden" id="rowDisc"><span id="discLabel">الخصم</span><b id="discAmount">0.00</b></div>
+      <div class="tRow grand hidden" id="rowAfter"><span>الإجمالي بعد الخصم</span><b id="afterTotal">0.00</b></div>
+    </div>
+
+    <div class="actions">
+      <button id="discBtn" class="btn">إضافة خصم %</button>
+      <button id="payBtn" class="btn primary">الدفع</button>
+      <button id="printBtn" class="btn dark">طباعة الإيصال</button>
+      <button id="newBtn" class="btn ghost">فاتورة جديدة</button>
+    </div>
+  </section>
+</main>
+
+<!-- خصم -->
+<div class="modal hidden" id="discModal" role="dialog" aria-modal="true" aria-labelledby="discTitle">
+  <div class="sheet">
+    <h3 id="discTitle">خصم على الفاتورة كلها</h3>
+    <label class="field">نسبة الخصم %
+      <input id="discInput" type="text" inputmode="decimal" placeholder="مثلا 10">
+    </label>
+    <div class="hint" id="discPreview"></div>
+    <div class="sheetActions">
+      <button class="btn primary" id="discApply">تطبيق</button>
+      <button class="btn" id="discRemove">شيل الخصم</button>
+      <button class="btn ghost" data-close>إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<!-- الدفع -->
+<div class="modal hidden" id="payModal" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+  <div class="sheet">
+    <h3 id="payTitle">الدفع</h3>
+    <div class="payTotal">المطلوب: <b id="payDue">0.00</b> ج.م</div>
+    <div class="methods">
+      <button class="method" data-method="cash">كاش</button>
+      <button class="method" data-method="transfer">تحويل / فيزا</button>
+    </div>
+    <div id="cashBox" class="hidden">
+      <label class="field">المبلغ المدفوع
+        <input id="cashInput" type="text" inputmode="decimal" placeholder="اكتب المبلغ اللي اتدفع">
+      </label>
+      <div class="change" id="changeOut"></div>
+    </div>
+    <div id="transferBox" class="hidden hint">اضغط تأكيد بعد ما التحويل أو الفيزا يتم.</div>
+    <div class="sheetActions">
+      <button class="btn primary" id="payConfirm" disabled>تأكيد الدفع وطباعة الإيصال</button>
+      <button class="btn ghost" data-close>إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<!-- الكاميرا -->
+<div class="modal hidden" id="scanModal" role="dialog" aria-modal="true" aria-label="تصوير الباركود">
+  <div class="sheet scanSheet">
+    <h3>وجّه الكاميرا على الباركود</h3>
+    <div class="videoWrap"><video id="video" playsinline muted></video><div class="scanLine"></div></div>
+    <div class="hint" id="scanMsg"></div>
+    <div class="sheetActions"><button class="btn ghost" id="scanClose">إغلاق</button></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="products.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
