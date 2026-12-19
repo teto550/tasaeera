@@ -1,5 +1,5 @@
-const CACHE = 'tasaeera-v4';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'products.js', 'manifest.webmanifest',
+const CACHE = 'tasaeera-v5';
+const FILES = ['./', 'index.html', 'style.css?v=5', 'app.js?v=5', 'products.js?v=5', 'manifest.webmanifest',
   'vendor/zxing.min.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   'fonts/cairo-arabic-400-normal.woff2', 'fonts/cairo-arabic-700-normal.woff2',
   'fonts/cairo-latin-400-normal.woff2', 'fonts/cairo-latin-700-normal.woff2'];
