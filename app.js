@@ -48,6 +48,7 @@
   (window.PRODUCTS || []).forEach((x) => addItem(LISTS[0], x, x.b));
   (window.PRICE_LISTS || []).forEach((l) => {
     const L = { id: l.id, name: l.name, date: l.date, im: l.groups[0].im, items: [], cats: [] };
+    L.noDisc = l.id === 'O'; // أصناف أخرى: مفيش عليها خصم نهائي
     LISTS.push(L);
     l.groups.forEach((g) => g.it.forEach(([size, p]) => addItem(L, {
       c: '', t: g.t + (size ? ' - ' + size : ''), n: bidi(g.t) + (size ? '\u200f - \u200f' + bidi(size) : ''),
@@ -87,10 +88,13 @@
     return state.cart.map((c) => {
       const p = P[c.i];
       if (!p || !(p.p > 0)) return null;
-      const ua = d ? r2(p.p * (1 - d / 100)) : p.p;
-      return { p, q: c.q, ua, total: r2(p.p * c.q), after: r2(ua * c.q) };
+      // الفاتورة المدفوعة قبل القاعدة دي تفضل بنفس الحساب اللي اتدفعت بيه
+      const nd = p.L.noDisc && !(state.paid && !state.paid.nd);
+      const ua = d && !nd ? r2(p.p * (1 - d / 100)) : p.p;
+      return { p, nd, q: c.q, ua, total: r2(p.p * c.q), after: r2(ua * c.q) };
     }).filter(Boolean);
   }
+  const amtHtml = (l, d) => (!d ? fmt(l.total) : l.nd ? fmt(l.total) + '<em>من غير خصم</em>' : '<small>' + fmt(l.total) + '</small>' + fmt(l.after));
   function totals() {
     const ls = lines();
     const sub = r2(ls.reduce((a, l) => a + l.total, 0));
@@ -104,7 +108,7 @@
     return {
       no: state.no, at: state.at, paid: state.paid ? Object.assign({}, state.paid) : null,
       d: t.d, sub: t.sub, after: t.after, disc: t.disc,
-      ls: t.ls.map((l) => ({ p: { n: l.p.n, u: l.p.u, p: l.p.p, c: l.p.c }, q: l.q, ua: l.ua, total: l.total, after: l.after })),
+      ls: t.ls.map((l) => ({ nd: l.nd, p: { n: l.p.n, u: l.p.u, p: l.p.p, c: l.p.c }, q: l.q, ua: l.ua, total: l.total, after: l.after })),
     };
   }
   const HKEY = 'tasaeera.history.v1';
@@ -249,7 +253,7 @@
     cart.innerHTML = t.ls.map((l) =>
       '<div class="line" data-idx="' + state.cart.findIndex((c) => c.i === l.p.i) + '">' + thumb(l.p.im) +
       '<div class="nm"><span dir="rtl">' + esc(l.p.n) + '</span></div>' +
-      '<div class="amt">' + (t.d ? '<small>' + fmt(l.total) + '</small>' + fmt(l.after) : fmt(l.total)) + '</div>' +
+      '<div class="amt">' + amtHtml(l, t.d) + '</div>' +
       '<div class="sub">' + fmtQty(l.q) + ' ' + unitName(l.p.u) + ' × ' + fmt(l.p.p) + '</div>' +
       '<div class="ctrls"><div class="qtyBox"><button class="stepBtn" data-act="minus" aria-label="أقل">−</button>' +
       '<input type="text" inputmode="' + (l.p.u === 'pc' ? 'numeric' : 'decimal') + '" value="' + fmtQty(l.q) + '" data-act="q" aria-label="الكمية">' +
@@ -315,9 +319,10 @@
   };
   function discPreview() {
     const d = parseNum(discInput.value);
-    const sub = totals().sub;
+    const t = totals(), sub = t.sub, base = r2(t.ls.reduce((a, l) => a + (l.nd ? 0 : l.total), 0));
+    if (d > 0 && d <= 100 && sub > 0 && !base) { $('discPreview').textContent = 'كل اللي في الفاتورة من «أصناف أخرى» ومفيش عليها خصم'; return; }
     $('discPreview').textContent = d > 0 && d <= 100
-      ? 'الخصم ' + fmt(r2(sub * d / 100)) + ' ج.م، والإجمالي بعده حوالي ' + fmt(r2(sub * (1 - d / 100))) + ' ج.م'
+      ? 'الخصم ' + fmt(r2(base * d / 100)) + ' ج.م، والإجمالي بعده حوالي ' + fmt(r2(sub - base * d / 100)) + ' ج.م' + (base < sub ? '. «أصناف أخرى» من غير خصم' : '')
       : (discInput.value.trim() ? 'اكتب نسبة من 0 لـ 100' : '');
   }
   discInput.addEventListener('input', discPreview);
@@ -370,6 +375,7 @@
     } else if (method === 'transfer') {
       state.paid = { method: 'transfer', amount: due, change: 0 };
     } else return;
+    state.paid.nd = 1;
     if (!state.no) state.no = nextNo();
     state.at = new Date().toISOString();
     save(); render(); closeModal('payModal');
@@ -710,7 +716,7 @@
     const dt = new Date(x.at);
     let html = '<div class="meta">' + dt.toLocaleDateString('en-GB') + ' ' + timeOf(x.at) + ' · ' + methodName(x.paid && x.paid.method) + '</div>';
     html += x.ls.map((l) => '<div class="hdLine"><div class="nm"><span dir="rtl">' + esc(l.p.n) + '</span><div class="meta">' + fmtQty(l.q) + ' ' + unitName(l.p.u) + ' × ' + fmt(l.p.p) + '</div></div>' +
-      '<div class="amt">' + (x.d ? '<small>' + fmt(l.total) + '</small>' + fmt(l.after) : fmt(l.total)) + '</div></div>').join('');
+      '<div class="amt">' + amtHtml(l, x.d) + '</div></div>').join('');
     if (x.d) {
       html += '<div class="tRow"><span>الإجمالي قبل الخصم</span><b>' + fmt(x.sub) + ' ج.م</b></div>';
       html += '<div class="tRow disc"><span>الخصم (' + fmtQty(x.d) + '%)</span><b>' + fmt(x.disc) + ' ج.م</b></div>';
