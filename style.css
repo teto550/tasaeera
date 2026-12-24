@@ -141,11 +141,11 @@ body.hasInstall .toast{bottom:calc(120px + env(safe-area-inset-bottom))}
 .invWrap{max-width:860px;margin:0 auto;padding:12px}
 @media (min-width:900px){.wrap,.invWrap{padding:20px}}
 .lists{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
-@media (min-width:900px){.lists{grid-template-columns:repeat(4,1fr);gap:16px}}
+@media (min-width:900px){.lists{grid-template-columns:repeat(5,1fr);gap:16px}}
 .listCard{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 10px;cursor:pointer;text-align:center;color:var(--ink)}
 .listCard:hover,.listCard:focus-visible{border-color:var(--g);outline:2px solid var(--g)}
 .lName{font-weight:700;font-size:1.1rem;line-height:1.5}
-.th{display:block;flex-shrink:0;width:56px;height:56px;border-radius:10px;border:1px solid var(--line);background:#eee url(img/items.webp?v=6) no-repeat}
+.th{display:block;flex-shrink:0;width:56px;height:56px;border-radius:10px;border:1px solid var(--line);background:#eee url(img/items.webp?v=7) no-repeat}
 .listCard .th{width:96px;height:96px;border-radius:14px}
 .listHead{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .listHead h2{margin:0;flex:1;line-height:1.4}
@@ -177,3 +177,4 @@ body.hasInstall .toast{bottom:calc(120px + env(safe-area-inset-bottom))}
 .line .ctrls{grid-column:1/4}
 .tabs{max-width:1200px}.tab{max-width:none}
 .listCard bdi{white-space:nowrap}
+@media (max-width:899px){.listCard:last-child:nth-child(odd){grid-column:1/-1}}
