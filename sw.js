@@ -1,8 +1,9 @@
-const CACHE = 'tasaeera-v5';
-const FILES = ['./', 'index.html', 'style.css?v=5', 'app.js?v=5', 'products.js?v=5', 'manifest.webmanifest',
-  'vendor/zxing.min.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
+const CACHE = 'tasaeera-v6';
+const FILES = ['./', 'index.html', 'style.css?v=6', 'app.js?v=6', 'products.js?v=6', 'lists.js?v=6', 'img/items.webp?v=6', 'manifest.webmanifest',
+  'vendor/zxing.min.js', 'icons/icon-192.png?v=6', 'icons/icon-512.png?v=6', 'icons/icon-maskable-512.png?v=6',
   'fonts/cairo-arabic-400-normal.woff2', 'fonts/cairo-arabic-700-normal.woff2',
-  'fonts/cairo-latin-400-normal.woff2', 'fonts/cairo-latin-700-normal.woff2'];
+  'fonts/cairo-latin-400-normal.woff2', 'fonts/cairo-latin-700-normal.woff2',
+  'fonts/aref-ruqaa-arabic-700-normal.woff2'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

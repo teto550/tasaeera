@@ -3,71 +3,67 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>تسعيرة</title>
+<title>شركة الهلال</title>
 <meta name="theme-color" content="#0f6b4f">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="icon" href="icons/icon-192.png?v=6">
+<link rel="apple-touch-icon" href="icons/icon-192.png?v=6">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand">تسعيرة</div>
-  <div class="sub" id="listDate"></div>
+  <div class="brandWrap"><div class="brand">شركة الهلال</div><div class="sub" id="listDate"></div></div>
+  <button id="makeBtn" class="makeBtn hidden"><span>اعمل فاتورة</span><small id="makeInfo"></small></button>
 </header>
 <nav class="tabs" role="tablist">
-  <button id="tabInvoice" class="tab on" role="tab" aria-selected="true">الفاتورة</button>
+  <button id="tabHome" class="tab on" role="tab" aria-selected="true">الليستات</button>
+  <button id="tabInvoice" class="tab" role="tab" aria-selected="false">الفاتورة<span id="cartCount" class="cnt hidden"></span></button>
   <button id="tabHistory" class="tab" role="tab" aria-selected="false">السجل</button>
 </nav>
 
-<main class="layout" id="invoiceView">
-  <section class="panel" id="addPanel">
-    <div class="searchRow">
-      <input id="search" type="search" autocomplete="off" placeholder="اكتب اسم الصنف أو الكود…" aria-label="بحث عن صنف">
-      <button id="scanBtn" class="iconBtn" title="تصوير الباركود" aria-label="تصوير الباركود">
-        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M3 5h2v14H3zm3 0h1v14H6zm2 0h2v14H8zm3 0h1v14h-1zm3 0h2v14h-2zm3 0h1v14h-1zm2 0h2v14h-2z"/></svg>
-      </button>
-    </div>
-    <div id="results" class="results" role="listbox"></div>
+<!-- الصفحة الرئيسية: بحث + الليستات -->
+<main class="wrap" id="homeView">
+  <div class="searchRow">
+    <input id="search" type="search" autocomplete="off" placeholder="ابحث عن اسم أي حاجة أو الكود…" aria-label="بحث عن صنف">
+    <button id="scanBtn" class="iconBtn" title="تصوير الباركود" aria-label="تصوير الباركود">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M3 5h2v14H3zm3 0h1v14H6zm2 0h2v14H8zm3 0h1v14h-1zm3 0h2v14h-2zm3 0h1v14h-1zm2 0h2v14h-2z"/></svg>
+    </button>
+  </div>
+  <div id="results" class="rows hidden"></div>
+  <div id="lists" class="lists"></div>
+</main>
 
-    <div id="picker" class="picker hidden">
-      <div class="pickName" id="pickName"></div>
-      <div class="pickMeta"><span id="pickPrice"></span> <span id="pickCode" class="muted"></span></div>
-      <div class="qtyRow">
-        <label for="qty" id="qtyLabel">الكمية</label>
-        <div class="qtyBox">
-          <button class="stepBtn" id="qtyMinus" aria-label="أقل">−</button>
-          <input id="qty" type="text" inputmode="decimal" value="1">
-          <button class="stepBtn" id="qtyPlus" aria-label="أكتر">+</button>
-        </div>
-        <span id="qtyUnit" class="unit"></span>
-      </div>
-      <div class="pickTotal">الإجمالي: <b id="pickTotal">0.00</b></div>
-      <div class="pickActions">
-        <button id="addBtn" class="btn primary">إضافة للفاتورة</button>
-        <button id="cancelPick" class="btn">إلغاء</button>
-      </div>
-    </div>
-  </section>
+<!-- ليستة واحدة -->
+<main class="wrap hidden" id="listView">
+  <div class="listHead">
+    <button id="backBtn" class="btn back">رجوع</button>
+    <h2 id="listTitle"></h2>
+    <span class="muted" id="listInfo"></span>
+  </div>
+  <input id="listSearch" class="histSearch" type="search" autocomplete="off" placeholder="ابحث جوه الليستة…" aria-label="بحث جوه الليستة">
+  <div id="chips" class="chips"></div>
+  <div id="rows" class="rows"></div>
+</main>
 
+<main class="invWrap hidden" id="invoiceView">
   <section class="panel" id="cartPanel">
     <div class="panelHead">
       <h2>الفاتورة</h2>
       <span id="paidBadge" class="badge hidden">مدفوعة</span>
     </div>
-    <div id="cartEmpty" class="empty">لسه مفيش أصناف. ابحث عن صنف أو صوّر الباركود.</div>
+    <div id="cartEmpty" class="empty">لسه مفيش أصناف. افتح ليستة واكتب الكمية جنب الصنف.</div>
     <div id="cart" class="cart"></div>
-
     <div class="totals" id="totals">
       <div class="tRow" id="rowSub"><span id="subLabel">الإجمالي</span><b id="subTotal">0.00</b></div>
       <div class="tRow disc hidden" id="rowDisc"><span id="discLabel">الخصم</span><b id="discAmount">0.00</b></div>
       <div class="tRow grand hidden" id="rowAfter"><span>الإجمالي بعد الخصم</span><b id="afterTotal">0.00</b></div>
     </div>
-
+    <div class="hint small hidden" id="discNote">الخصم بيظهر هنا بس. الفاتورة المطبوعة فيها الأسعار النهائية من غير أي ذكر للخصم.</div>
     <div class="actions">
+      <button id="moreBtn" class="btn">إضافة أصناف</button>
       <button id="discBtn" class="btn">إضافة خصم %</button>
       <button id="payBtn" class="btn primary">الدفع</button>
-      <button id="printBtn" class="btn dark">طباعة الإيصال</button>
+      <button id="printBtn" class="btn dark">طباعة الفاتورة</button>
       <button id="newBtn" class="btn ghost">فاتورة جديدة</button>
     </div>
   </section>
@@ -76,7 +72,7 @@
 <main class="histWrap hidden" id="historyView">
   <section class="panel">
     <h2>الفواتير القديمة</h2>
-    <input id="histSearch" class="histSearch" type="search" autocomplete="off" placeholder="ابحث برقم الإيصال أو اسم صنف…" aria-label="بحث في السجل">
+    <input id="histSearch" class="histSearch" type="search" autocomplete="off" placeholder="ابحث برقم الفاتورة أو اسم صنف…" aria-label="بحث في السجل">
     <div id="histEmpty" class="empty"></div>
     <div id="histList"></div>
     <div class="hint small">الفواتير محفوظة على الجهاز ده بس. لو مسحت بيانات المتصفح أو البرنامج هتتمسح.</div>
@@ -88,7 +84,7 @@
     <h3 id="hdTitle"></h3>
     <div id="hdBody" class="hdBody"></div>
     <div class="sheetActions">
-      <button class="btn primary" id="hdPdf">تحميل الإيصال PDF</button>
+      <button class="btn primary" id="hdPdf">تحميل الفاتورة PDF</button>
       <button class="btn danger" id="hdDel">مسح</button>
       <button class="btn ghost" data-close>إغلاق</button>
     </div>
@@ -128,7 +124,7 @@
     </div>
     <div id="transferBox" class="hidden hint">اضغط تأكيد بعد ما التحويل أو الفيزا يتم.</div>
     <div class="sheetActions">
-      <button class="btn primary" id="payConfirm" disabled>تأكيد الدفع وطباعة الإيصال</button>
+      <button class="btn primary" id="payConfirm" disabled>تأكيد الدفع وطباعة الفاتورة</button>
       <button class="btn ghost" data-close>إغلاق</button>
     </div>
   </div>
@@ -149,8 +145,8 @@
 <!-- تثبيت التطبيق -->
 <div id="installBar" class="installBar hidden">
   <div class="installInner">
-    <img src="icons/icon-192.png" alt="" width="44" height="44">
-    <div class="installTxt"><b>نزّل البرنامج</b><span>هيتضاف على الشاشة الرئيسية ويشتغل من غير نت</span></div>
+    <img src="icons/icon-192.png?v=6" alt="" width="44" height="44">
+    <div class="installTxt"><b>نزّل برنامج شركة الهلال</b><span>هيتضاف على الشاشة الرئيسية ويشتغل من غير نت</span></div>
     <button id="installBtn" class="btn primary installGo">تثبيت</button>
     <button id="installClose" class="installX" aria-label="إغلاق">✕</button>
   </div>
@@ -164,7 +160,8 @@
   </div>
 </div>
 
-<script src="products.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="products.js?v=6"></script>
+<script src="lists.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
